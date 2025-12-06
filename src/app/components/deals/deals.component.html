@@ -1,0 +1,139 @@
+<div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-10">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h1 class="text-5xl font-black text-gray-900 mb-2 bg-gradient-to-r from-indigo-600 to-red-600 bg-clip-text text-transparent">
+            Today's Best Deals 🔥
+          </h1>
+          <p class="text-lg text-gray-600 font-medium">Find the biggest price drops from Amazon, Flipkart, Myntra & Ajio</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <!-- Auto-refresh Toggle -->
+          <div class="flex items-center gap-3 bg-white px-5 py-3 rounded-xl shadow-md border border-gray-200">
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input 
+                type="checkbox" 
+                [(ngModel)]="autoRefreshEnabled" 
+                (change)="toggleAutoRefresh()"
+                class="sr-only peer"
+              >
+              <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+            <span class="text-sm font-bold text-gray-700">Auto-refresh</span>
+            <span *ngIf="autoRefreshEnabled" class="text-xs font-mono text-red-600 bg-red-50 px-2 py-1 rounded">
+              {{ formatCountdown() }}
+            </span>
+          </div>
+          
+          <!-- Manual Refresh -->
+          <button
+            (click)="manualRefresh()"
+            class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-xl active:scale-95 flex items-center gap-2"
+          >
+            <span>🔄 Refresh Deals</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-2xl shadow-lg p-8 mb-10 border border-gray-200">
+      <div class="space-y-6">
+        <!-- Site Filter -->
+        <div>
+          <label class="block text-lg font-bold text-gray-900 mb-4">🛍️ Shopping Sites</label>
+          <div class="flex flex-wrap gap-3">
+            <button
+              *ngFor="let site of sites"
+              (click)="selectedSite = site.value; onFilterChange()"
+              [class]="'px-6 py-3 rounded-full font-bold transition-all text-base ' + 
+                       (selectedSite === site.value 
+                         ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg' 
+                         : 'bg-gray-100 text-gray-800 hover:bg-gray-200 shadow-sm')"
+            >
+              {{ site.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Drop Percentage Slider -->
+        <div>
+          <label class="block text-lg font-bold text-gray-900 mb-4">
+            💸 Minimum Discount: <span class="text-indigo-600">{{ minDrop }}%</span>
+          </label>
+          <input
+            type="range"
+            min="0"
+            max="50"
+            step="5"
+            [(ngModel)]="minDrop"
+            (change)="onFilterChange()"
+            class="w-full h-3 bg-gradient-to-r from-gray-200 to-indigo-200 rounded-lg appearance-none cursor-pointer slider"
+          />
+          <div class="flex justify-between text-sm text-gray-600 font-medium mt-2">
+            <span>0%</span>
+            <span>50%</span>
+          </div>
+        </div>
+
+        <!-- Category Filter -->
+        <div>
+          <label class="block text-lg font-bold text-gray-900 mb-4">📂 Category</label>
+          <select
+            [(ngModel)]="selectedCategory"
+            (change)="onFilterChange()"
+            class="w-full px-5 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-600 font-medium text-gray-900 bg-white hover:border-gray-400 transition-all"
+          >
+            <option *ngFor="let cat of categories" [value]="cat">
+              {{ cat === 'all' ? '📦 All Categories' : cat }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div *ngFor="let i of [1,2,3,4]" class="bg-white rounded-2xl shadow-lg p-4 animate-pulse">
+        <div class="bg-gradient-to-r from-gray-200 to-gray-300 h-56 rounded-xl mb-4"></div>
+        <div class="bg-gray-200 h-4 rounded w-3/4 mb-3"></div>
+        <div class="bg-gray-200 h-4 rounded w-1/2 mb-4"></div>
+        <div class="flex gap-2">
+          <div class="flex-1 bg-gray-200 h-10 rounded-lg"></div>
+          <div class="flex-1 bg-gray-200 h-10 rounded-lg"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deals Grid -->
+    <div *ngIf="!loading && filteredDeals.length > 0">
+      <div class="flex items-center gap-3 mb-6">
+        <span class="inline-block bg-indigo-600 text-white px-4 py-2 rounded-full font-bold">
+          {{ filteredDeals.length }} Deals Found
+        </span>
+        <span class="text-gray-600 font-medium">Updated just now ⚡</span>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <app-deal-card
+          *ngFor="let deal of filteredDeals"
+          [product]="deal"
+        ></app-deal-card>
+      </div>
+    </div>
+
+    <!-- No Results -->
+    <div *ngIf="!loading && filteredDeals.length === 0" class="text-center py-16 bg-white rounded-2xl shadow-lg">
+      <div class="text-8xl mb-4">😔</div>
+      <h3 class="text-3xl font-bold text-gray-900 mb-3">No deals found</h3>
+      <p class="text-gray-600 text-lg mb-6">Try adjusting your filters to see more amazing deals</p>
+      <button
+        (click)="selectedSite = 'all'; selectedCategory = 'all'; minDrop = 0; onFilterChange()"
+        class="px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all"
+      >
+        Reset Filters
+      </button>
+    </div>
+  </div>

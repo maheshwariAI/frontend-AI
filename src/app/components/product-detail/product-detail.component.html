@@ -1,0 +1,185 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Back Button -->
+  <a routerLink="/" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 mb-6">
+    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+    </svg>
+    Back to Deals
+  </a>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="animate-pulse">
+    <div class="bg-gray-200 h-64 rounded-lg mb-6"></div>
+    <div class="bg-gray-200 h-8 rounded w-3/4 mb-4"></div>
+    <div class="bg-gray-200 h-4 rounded w-1/2"></div>
+  </div>
+
+  <!-- Product Details -->
+  <div *ngIf="!loading && product" class="bg-white rounded-lg shadow-lg overflow-hidden">
+    <div class="grid md:grid-cols-2 gap-8 p-8">
+      <!-- Left Column - Image -->
+      <div>
+        <div class="relative">
+          <img
+            [src]="getImageUrl(product.image_url)"
+            [alt]="product.title"
+            class="w-full h-96 object-contain bg-gray-50 rounded-lg"
+            (error)="$any($event.target).src='https://via.placeholder.com/400x400?text=No+Image'"
+          />
+          <div class="absolute top-4 left-4 bg-red-500 text-white px-4 py-2 rounded-full text-lg font-bold shadow-lg">
+            {{ product.drop_percent.toFixed(0) }}% OFF
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column - Details -->
+      <div>
+        <!-- Site Badge & Rating -->
+        <div class="mb-4 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <span [class]="'inline-block px-4 py-2 rounded-full text-sm font-medium capitalize ' + getSiteBadgeColor(product.site)">
+              {{ product.site }}
+            </span>
+            <div class="flex items-center bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm font-semibold">
+              {{ product.rating.toFixed(1) }} ★
+            </div>
+          </div>
+          <span class="text-sm text-gray-500">
+            {{ formatReviews(product.reviews_count) }} reviews
+          </span>
+        </div>
+
+        <!-- Category -->
+        <div class="mb-4">
+          <span class="text-sm text-gray-500">{{ product.category }}</span>
+        </div>
+
+        <!-- Title -->
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ product.title }}</h1>
+
+        <!-- Price Section -->
+        <div class="bg-gray-50 rounded-lg p-6 mb-6">
+          <div class="flex items-baseline space-x-3 mb-2">
+            <span class="text-4xl font-bold text-gray-900">{{ formatPrice(product.current_price) }}</span>
+            <span class="text-xl text-gray-500 line-through">{{ formatPrice(product.avg_price_30d) }}</span>
+          </div>
+          <p class="text-lg text-green-600 font-semibold mb-1">
+            You Save: {{ formatPrice(product.avg_price_30d - product.current_price) }}
+          </p>
+          <p class="text-sm text-gray-600">
+            Average price (30 days): {{ formatPrice(product.avg_price_30d) }}
+          </p>
+        </div>
+
+        <!-- Price Stats -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <div class="bg-blue-50 rounded-lg p-4">
+            <p class="text-sm text-gray-600 mb-1">Lowest (30d)</p>
+            <p class="text-xl font-bold text-blue-600">{{ formatPrice(getLowestPrice()) }}</p>
+          </div>
+          <div class="bg-orange-50 rounded-lg p-4">
+            <p class="text-sm text-gray-600 mb-1">Highest (30d)</p>
+            <p class="text-xl font-bold text-orange-600">{{ formatPrice(getHighestPrice()) }}</p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="space-y-3">
+          <a
+            [href]="product.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block w-full px-6 py-4 bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-semibold rounded-lg text-center transition-colors shadow-md"
+          >
+            Buy Now on {{ product.site | titlecase }} →
+          </a>
+
+          <button
+            (click)="copyShortLink()"
+            class="w-full px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-colors"
+            [class.bg-green-100]="copied"
+            [class.text-green-700]="copied"
+          >
+            {{ copied ? '✓ Link Copied!' : '📋 Copy Short Link' }}
+          </button>
+        </div>
+
+        <!-- Tracked Since -->
+        <p class="text-sm text-gray-500 mt-4">
+          Tracked since: {{ formatDate(product.tracked_since) }}
+        </p>
+
+        <!-- Pros & Cons -->
+        <div class="grid grid-cols-2 gap-4 mt-6">
+          <div class="bg-green-50 rounded-lg p-4">
+            <h3 class="text-sm font-semibold text-green-800 mb-2 flex items-center">
+              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+              </svg>
+              Pros
+            </h3>
+            <ul class="space-y-1">
+              <li *ngFor="let pro of product.pros" class="text-xs text-gray-700 flex items-start">
+                <span class="text-green-600 mr-1">✓</span>
+                <span>{{ pro }}</span>
+              </li>
+            </ul>
+          </div>
+          <div class="bg-red-50 rounded-lg p-4">
+            <h3 class="text-sm font-semibold text-red-800 mb-2 flex items-center">
+              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+              </svg>
+              Cons
+            </h3>
+            <ul class="space-y-1">
+              <li *ngFor="let con of product.cons" class="text-xs text-gray-700 flex items-start">
+                <span class="text-red-600 mr-1">✗</span>
+                <span>{{ con }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Price History Chart -->
+    <div class="border-t p-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">30-Day Price History</h2>
+      
+      <div *ngIf="priceHistory.length > 0" class="bg-gray-50 rounded-lg p-6">
+        <!-- Simple Text Chart -->
+        <div class="space-y-2">
+          <div *ngFor="let entry of priceHistory.slice(-10)" class="flex items-center space-x-4">
+            <span class="text-sm text-gray-600 w-24">{{ formatDate(entry.date) }}</span>
+            <div class="flex-1 bg-white rounded-full h-8 overflow-hidden">
+              <div
+                class="bg-indigo-500 h-full flex items-center justify-end pr-3"
+                [style.width.%]="(entry.price / getHighestPrice()) * 100"
+              >
+                <span class="text-xs font-semibold text-white">{{ formatPrice(entry.price) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Legend -->
+        <div class="mt-6 flex justify-between text-sm text-gray-600">
+          <span>Last 10 days shown</span>
+          <span>Current: {{ formatPrice(product.current_price) }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="priceHistory.length === 0" class="text-center text-gray-500 py-8">
+        No price history available yet
+      </div>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && !product" class="text-center py-12">
+    <div class="text-6xl mb-4">😔</div>
+    <h3 class="text-xl font-semibold text-gray-900 mb-2">Product not found</h3>
+    <a routerLink="/" class="text-indigo-600 hover:text-indigo-700">Go back to deals</a>
+  </div>
+</div>
